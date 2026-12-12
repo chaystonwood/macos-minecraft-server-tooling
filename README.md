@@ -6,17 +6,17 @@ required, zero manual file managing, and it is entirely script-managed.
 
 ## ✨ Features
 
-- **Zero-Touch Install:** Fetches the absolute latest server jar from PaperMC
+- **Zero-Touch Install:** Fetches the latest stable server jar from PaperMC
   automatically.
 - **No Port Forwarding:** Uses `playit.gg` to securely share your server with
   friends without exposing your home IP address or router.
-- **Automatic Updates:** Checks PaperMC's API every 24 hours. If an update is
-  live, it stops the server, moves the files, restores the world, and boots back
-  up!
+- **Automatic Updates:** Checks for new stable Paper builds and updates to
+  supported plugins every 24 hours. Downloads are verified before your server is
+  stopped, and an update that doesn't start properly is undone.
 - **Isolated Security:** Automatically creates a dedicated, hidden macOS user
   (`mcserver`) to isolate the server software from the rest of your computer.
-- **Intelligent Backups:** Every update pushes the previous environment into an
-  organized archive folder so you never lose your progress.
+- **Intelligent Backups:** Backs up before every update, and daily when something
+  has changed. The newest 5 backups are kept, and `mc restore` brings one back.
 - **Native CLI Feel:** Adds a system alias so you can manage your server just by
   typing `mc`.
 - **Seamless Migration:** Prompts you during the initial setup to drag and drop
@@ -72,7 +72,8 @@ mc console
 ```
 
 If you chose the standalone agent version (NOT the plugin), you will need to
-type `Cmd + B` and then `N` to navigate to the tmux window dedicated for Playit.
+type `Cmd + B` and then `N` to move between tmux windows until you reach the one
+named `claim`.
 
 4. After the server finishes initializing, one of the very last messages should
    be from Playit. You should see a generated URL message like:
@@ -127,20 +128,83 @@ Minecraft "Direct Connection" or "Add Server" screen.**
 After running the quick start, handle the day-to-day commands directly through
 the CLI shortcut.
 
-| Command         | Action                                                                                    |
-| :-------------- | :---------------------------------------------------------------------------------------- |
-| `mc start`      | Starts the Minecraft server safely in a background tmux session.                          |
-| `mc stop`       | Gracefully sends the stop command to save your world and shuts down.                      |
-| `mc console`    | Attaches to the live server console to run commands.                                      |
-| `mc status`     | Shows if the server is currently running or stopped.                                      |
-| `mc update`     | Force a check against the PaperMC API and pull an update if necessary.                    |
-| `mc cli-update` | Updates this CLI tool to the latest version.                                              |
-| `set-secret`    | Saves your Playit.gg secret for automatic tunnel management (only for non-plugin Playit). |
-| `mc uninstall`  | Permanently stops, unloads the scheduler, and wipes the directory.                        |
+| Command         | Action                                                                             |
+| :-------------- | :--------------------------------------------------------------------------------- |
+| `mc start`      | Starts the Minecraft server safely in a background tmux session.                   |
+| `mc stop`       | Gracefully sends the stop command to save your world and shuts down.               |
+| `mc restart`    | Stops the server, then starts it again.                                            |
+| `mc console`    | Attaches to the live server console to run commands.                               |
+| `mc status`     | Shows if the server is currently running or stopped.                               |
+| `mc update`     | Updates Paper and supported plugins now, if there is anything newer.               |
+| `mc outdated`   | Shows installed and latest versions without changing anything.                     |
+| `mc backup`     | Backs up the server now, even while it is running.                                 |
+| `mc restore`    | Lists your backups. Use `mc restore <name>` or `mc restore latest` to restore one. |
+| `mc cli-update` | Updates this CLI tool to the latest version.                                       |
+| `mc set-secret` | Asks for your Playit.gg secret key and saves it (only for non-plugin Playit).      |
+| `mc uninstall`  | Saves a ZIP to your Desktop, then removes the server, scheduler, and hidden user.  |
 
 > 💡 **Pro-Tip:** To safely leave the session after running `mc console`
 > (without stopping the server), press `Cmd + B`, then `D`. To switch tmux
 > windows if using the non-plugin Playit, press `Cmd + B`, then `N`.
+
+## 🔄 Updates
+
+The daily check and `mc update` both update:
+
+- **Paper**, using stable builds only. Your server is never downgraded.
+- **Geyser, Floodgate, ViaVersion, and the Playit plugin**, if you have them
+  installed. Any other plugin is left alone.
+
+Everything is downloaded and verified first, then installed with one backup and
+one restart. If a download or the backup fails, nothing is updated.
+
+After restarting, `mc` waits up to 5 minutes for the server and the plugins above
+to load. If they don't, it undoes the update and restarts the old version. If
+Paper was part of the update, your world also goes back to the backup made just
+before it. The failed start's log is saved as
+`/Users/Shared/Minecraft/archive/failed-update.log`.
+
+If you use ViaVersion, `mc` waits for it to support a new Minecraft version before
+moving to that version. Other plugins can't be checked this way.
+
+A server that was stopped before an update stays stopped, so that update isn't
+tested or undone automatically. Check `mc console` the next time you start it.
+
+### Java and the standalone Playit agent
+
+Java, tmux, jq, and the standalone Playit agent are never updated automatically.
+Run `mc outdated` to see if they are behind. To install or update Java 25, the
+recommended version, run:
+
+```bash
+brew install openjdk@25 && brew upgrade openjdk@25
+```
+
+```bash
+sudo ln -sfn "$(brew --prefix openjdk@25)/bin/java" /usr/local/bin/java
+```
+
+```bash
+mc restart
+```
+
+To update the standalone Playit agent, run `mc init` again and choose the
+standalone agent.
+
+## 💾 Backups
+
+Backups are kept in `/Users/Shared/Minecraft/archive`. To see them, run
+`mc restore`. To go back to the newest one, run:
+
+```bash
+mc restore latest
+```
+
+Restoring replaces your current server and worlds, so `mc` asks you to confirm
+first. The files it replaces are saved as a new backup, so you can undo a restore.
+
+> ⚠️ **Note:** Backups are on the same disk as your server, so they don't protect
+> against disk failure. Copy important ones somewhere else.
 
 ## 🚨 Uninstallation
 
